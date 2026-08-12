@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WeatherSphere</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Segoe UI,sans-serif}
+body{background:#0f172a;color:#fff}
+.hero{height:45vh;background:linear-gradient(rgba(0,0,0,.35),rgba(15,23,42,.9)),url('https://images.unsplash.com/photo-1504608524841-42fe6f032b4?auto=format&fit=crop&w=1600&q=80') center/cover;display:flex;align-items:center;justify-content:center}
+.search{display:flex;gap:10px;width:min(800px,92%)}
+input{flex:1;padding:15px;border-radius:30px;border:none}
+button{padding:15px 24px;border:none;border-radius:30px;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}
+.wrap{max-width:1200px;margin:-50px auto 20px;padding:20px;display:grid;grid-template-columns:2fr 1fr;gap:20px}
+.card{background:#1e293bcc;border:1px solid #334155;border-radius:16px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.info{text-align:center}
+ul{padding-left:18px}
+</style></head>
+<body>
+<div class="hero"><div class="search">
+<input id="city" placeholder="Search city and press Enter">
+<button onclick="getWeather()">Search</button></div></div>
+<div class="wrap">
+<div>
+<div class="card"><h2 id="cityName">Search a city</h2><h1 id="temp">--°C</h1><p id="condition">Weather details appear here.</p></div><br>
+<div class="card"><h2>Weather Details</h2><br><div class="grid">
+<div class="card info"><b>Humidity</b><p id="humidity">--%</p></div>
+<div class="card info"><b>Wind</b><p id="wind">--</p></div>
+<div class="card info"><b>Feels Like</b><p id="feels">--</p></div>
+<div class="card info"><b>Pressure</b><p id="pressure">--</p></div>
+<div class="card info"><b>Visibility</b><p id="visibility">--</p></div>
+<div class="card info"><b>Clouds</b><p id="clouds">--</p></div>
+</div></div><br>
+<div class="card"><h2>Recent Searches</h2><ul id="recent"></ul></div>
+</div>
+<div>
+<div class="card"><h2>🌤 Today's Recommendation</h2><p id="tips">Search a city.</p></div><br>
+<div class="card"><h2>🌍 Weather Fact</h2><p id="fact">Lightning strikes Earth about 100 times every second.</p></div><br>
+<div class="card"><h2>🌿 Air Quality Status</h2><h3 id="aqi">🟢 Good</h3><p id="airMessage">Fresh air.</p></div>
+</div></div>
+<script>
+const API_KEY="7515cccf88cd76d19acf9d58b941854b";
+const facts=[
+"Lightning strikes Earth about 100 times every second.",
+"Clouds can weigh more than a million kilograms.",
+"Rainbows always appear opposite the Sun.",
+"The highest recorded temperature was 56.7°C.",
+"Snowflakes rarely have identical structures."
+];
+const recent=document.getElementById("recent");
+function loadRecent(){recent.innerHTML="";(JSON.parse(localStorage.recentCities||"[]")).forEach(c=>{let li=document.createElement("li");li.textContent=c;li.onclick=()=>{city.value=c;getWeather()};recent.appendChild(li);});}
+function saveRecent(c){let a=JSON.parse(localStorage.recentCities||"[]").filter(x=>x!=c);a.unshift(c);localStorage.recentCities=JSON.stringify(a.slice(0,5));loadRecent();}
+loadRecent();
+city.addEventListener("keydown",e=>{if(e.key==="Enter")getWeather();});
+async function getWeather(){
+let c=city.value.trim(); if(!c)return;
+let r=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(c)}&appid=${API_KEY}&units=metric`);
+let d=await r.json(); if(d.cod!=200){alert(d.message);return;}
+cityName.textContent="📍 "+d.name;
+temp.textContent=Math.round(d.main.temp)+"°C";
+condition.textContent=d.weather[0].description;
+humidity.textContent=d.main.humidity+"%";
+wind.textContent=(d.wind.speed*3.6).toFixed(1)+" km/h";
+feels.textContent=Math.round(d.main.feels_like)+"°C";
+pressure.textContent=d.main.pressure+" hPa";
+visibility.textContent=(d.visibility/1000).toFixed(1)+" km";
+clouds.textContent=d.clouds.all+"%";
+fact.textContent=facts[Math.floor(Math.random()*facts.length)];
+if(d.weather[0].main==="Rain") tips.innerHTML="☂ Carry an umbrella.<br>👟 Waterproof shoes.";
+else if(d.main.temp>32) tips.innerHTML="🥤 Stay hydrated.<br>😎 Wear sunglasses.";
+else if(d.main.temp<18) tips.innerHTML="🧥 Wear warm clothes.";
+else tips.innerHTML="🚶 Great weather for outdoor activities.";
+if(d.main.humidity<40){aqi.textContent="🟢 Excellent";airMessage.textContent="Fresh air and comfortable humidity.";}
+else if(d.main.humidity<70){aqi.textContent="🟡 Moderate";airMessage.textContent="Comfortable conditions.";}
+else{aqi.textContent="🔴 Humid";airMessage.textContent="High humidity. Stay hydrated.";}
+saveRecent(d.name);
+}
+</script></body></html>
